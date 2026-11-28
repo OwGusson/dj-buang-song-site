@@ -2,6 +2,8 @@ import { albumTracks } from './listening-model';
 
 const durationLabel=seconds=>{const total=Math.round(seconds);return `${Math.floor(total/60)}:${String(total%60).padStart(2,'0')}`;};
 export const albumPath = '/albums/global-barangay';
+export const christmasAlbumPath = '/albums/lets-get-buang-this-christmas';
+const christmasStores=[{label:'Spotify',url:'https://open.spotify.com/album/6Yn1azF6O9dr4S8aD4u6tp',note:'listing; playback not confirmed'},{label:'Apple Music',url:'https://music.apple.com/is/album/lets-get-buang-this-christmas-ep/6836538970',note:'preview available'},{label:'YouTube Music',url:'https://music.youtube.com/browse/MPREb_fZNfAue3wLV',note:'title track playback confirmed'},{label:'Amazon Music',url:'https://music.amazon.com/albums/B0HS66DX7Z',note:'sign-in required to test playback'}];
 const streamingStores=[
   {key:'spotify',label:'Spotify',url:'https://open.spotify.com/album/6pY0KPjDlIDFhjSxupNkj2'},
   {key:'apple',label:'Apple Music',url:'https://music.apple.com/is/album/global-barangay/6830498338'},
@@ -12,6 +14,7 @@ export function createAlbumPage({ getSongs, getRelease, getPreview=()=>false, ge
   const main = document.querySelector('main');
   main.insertAdjacentHTML('beforeend', '<section id="album-page" class="album-page" aria-label="Global Barangay album"></section>');
   document.querySelector('nav a[href="#album"]').href = albumPath;
+  document.querySelectorAll('nav a[data-christmas-link]').forEach(link=>link.href=christmasAlbumPath);
   document.querySelector('header .brand').href = '/';
   document.querySelector('#album-open').dataset.albumOpen = 'true';
   const announcement = document.createElement('section');
@@ -24,7 +27,17 @@ export function createAlbumPage({ getSongs, getRelease, getPreview=()=>false, ge
     const extra=Object.entries(configured).filter(([key,url])=>url&&!streamingStores.some(store=>store.key===key)).map(([label,url])=>({key:label,label,url,search:false}));
     return `<div class="${compact?'release-platform-links':'platform-links'}" aria-label="Global Barangay streaming platforms">${[...stores,...extra].map((store,index)=>`<a class="${compact?'release-platform-link':index===0?'primary':'outline'} stream-link" href="${esc(store.url)}" target="_blank" rel="noopener noreferrer"${store.search?' title="Search Global Barangay on YouTube Music"':''}>${esc(store.label)}${store.search?' · search':''} ↗</a>`).join('')}</div>`;
   };
+  function christmasTracks(){return getSongs().filter(song=>song.albumId==='christmas-ep'&&song.visibility==='public'&&(!song.status||song.status==='published')).sort((a,b)=>(a.albumTrackNumber||999)-(b.albumTrackNumber||999));}
+  function renderChristmas(){
+    const tracks=christmasTracks(), total=tracks.reduce((sum,song)=>sum+(Number(song.durationSeconds)||0),0);
+    announcement.hidden=false;announcement.innerHTML='<div class="release-announcement-main"><span class="release-announcement-copy"><b>LET’S GET BUANG THIS CHRISTMAS · OUT NOW</b><small>Listen to all five songs on DJ-Buang.com.</small></span><a href="'+christmasAlbumPath+'">Explore the EP ↗</a></div>';
+    const links=christmasStores.map(store=>'<a class="outline stream-link" href="'+esc(store.url)+'" target="_blank" rel="noopener noreferrer">'+esc(store.label)+' ↗</a>').join('');
+    const rows=tracks.map((song,index)=>'<article class="album-track"><button class="track-number" data-album-play="'+esc(song.id)+'" aria-label="Play '+esc(song.title)+'"><img class="album-track-art" src="'+esc(song.coverUrl)+'" alt="" loading="lazy">'+String(song.albumTrackNumber||index+1).padStart(2,'0')+' <span>▶</span></button><div><h3>'+esc(song.title)+'<span class="track-duration">'+durationLabel(song.durationSeconds)+'</span></h3><p>DJ-Buang</p></div><button class="queue-add" data-enqueue="'+esc(song.id)+'" aria-label="Play '+esc(song.title)+' next">＋</button><button class="text-button" data-album-details="'+esc(song.id)+'">Lyrics ↗</button></article>').join('');
+    document.querySelector('#album-page').innerHTML='<a class="text-button" href="/#music">← Back to the collection</a><div class="album-page-hero christmas-album-hero"><img class="album-page-cover" src="/media/christmas-ep-cover.webp" alt="Let’s Get Buang This Christmas EP cover"><div><div class="eyebrow">DJ-BUANG · FIVE-TRACK EP · OUT NOW</div><h1 class="christmas-album-title">LET’S GET BUANG<br><span>THIS CHRISTMAS</span></h1><p class="album-tagline">Pasko, beats, and good company.</p><p>Five songs for the holiday season. Listen here on DJ-Buang.com, or visit the EP listings on your preferred platform.</p><p>'+tracks.length+' tracks · '+durationLabel(total)+' · DJ-Buang</p><div class="platform-links">'+links+'</div><p class="studio-help">Store availability varies: YouTube Music title-track playback was confirmed; Apple Music preview is available. Amazon requires sign-in to test playback; Spotify playback was confirmed by the owner.</p><div class="album-launch-actions"><button class="outline website-listen-button" id="christmas-play-all">Play the EP ▶</button></div></div></div><div class="album-page-body"><section><div class="eyebrow">WEBSITE PLAYER</div><h2>The track list.</h2><div class="album-track-list">'+rows+'</div></section><aside class="album-story"><div class="eyebrow">DJ-BUANG · CHRISTMAS EP</div><h2>Let’s get Buang this Christmas.</h2><p>Five finished songs, ready for the holiday season. Play them in order or pick a favorite.</p><strong>Turn the Buang On!</strong></aside></div>';
+    document.querySelector('#christmas-play-all')?.addEventListener('click',()=>playAlbum(tracks));
+  }
   function render() {
+    if(location.pathname===christmasAlbumPath){renderChristmas();return;}
     const settings=getAlbum(), hidden=['draft','hidden'].includes(settings.status), platforms=settings.status==='platforms';
 
     const teaserCard=document.querySelector('#christmas-ep-teaser');
@@ -65,34 +78,34 @@ export function createAlbumPage({ getSongs, getRelease, getPreview=()=>false, ge
     document.querySelector('#album-play-all')?.addEventListener('click', () => playAlbum(tracks));
   }
   function route() {
-    const active = location.pathname === albumPath;
+    const active = location.pathname === albumPath || location.pathname === christmasAlbumPath;
     main.classList.toggle('album-view', active);
-    document.title = active ? 'Global Barangay — DJ-Buang' : 'DJ-Buang — Turn the Buang On!';
+    document.title = location.pathname===christmasAlbumPath ? 'Let’s Get Buang This Christmas — DJ-Buang' : location.pathname===albumPath ? 'Global Barangay — DJ-Buang' : 'DJ-Buang — Turn the Buang On!';
   }
-  function open() {
+  function open(path=albumPath) {
     document.querySelector('#modal').close();
-    if (location.pathname !== albumPath) history.pushState(null, '', albumPath);
+    if (location.pathname !== path) history.pushState(null, '', path);
     render(); route(); window.scrollTo({ top: 0, behavior: 'instant' });
     document.querySelector('#album-page h1').setAttribute('tabindex', '-1'); document.querySelector('#album-page h1').focus({ preventScroll: true });
   }
   document.addEventListener('click', event => {
-    const albumLink = event.target.closest(`[data-album-open],a[href="${albumPath}"]`);
-    if (albumLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); open(); return; }
+    const albumLink = event.target.closest(`[data-album-open],a[href="${albumPath}"],a[href="${christmasAlbumPath}"]`);
+    if (albumLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); open(albumLink.getAttribute('href')===christmasAlbumPath?christmasAlbumPath:albumPath); return; }
     const play = event.target.closest('[data-album-play]');
-    if (play) { const tracks = albumTracks(getSongs()); playAlbum(tracks, play.dataset.albumPlay); return; }
+    if (play) { const tracks = location.pathname===christmasAlbumPath?christmasTracks():albumTracks(getSongs()); playAlbum(tracks, play.dataset.albumPlay); return; }
     const lyrics = event.target.closest('[data-album-details]');
     if (lyrics) { detail(getSongs().find(song => song.id === lyrics.dataset.albumDetails)); return; }
     const link = event.target.closest('a');
-    if ((location.pathname === albumPath || link?.matches('header .brand')) && link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    if ((location.pathname === albumPath || location.pathname===christmasAlbumPath || link?.matches('header .brand')) && link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       const url = new URL(link.href);
-      if (url.origin === location.origin && (url.pathname === '/' || (url.pathname === albumPath && url.hash))) {
-        event.preventDefault(); history.pushState(null, '', '/' + url.hash); route();
+      if (url.origin === location.origin && (url.pathname === '/' || ((url.pathname === albumPath || url.pathname===christmasAlbumPath) && url.hash))) {
+        event.preventDefault(); history.pushState(null, '', '/' + url.hash); render(); route();
         document.querySelector('#modal').close();
         if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView(); else window.scrollTo({ top: 0 });
       }
     }
   });
-  window.addEventListener('popstate', route);
+  window.addEventListener('popstate',()=>{render();route();});
   render(); route();
   return { render, open, available };
 }
