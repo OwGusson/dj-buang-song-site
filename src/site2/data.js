@@ -64,3 +64,17 @@ export async function interaction(songId,eventType,details={}) {
   if(!response.ok)throw new Error('This action could not be recorded.');
   return response.json();
 }
+
+export async function privateSongShareStatus(id) {
+  await verifyAdmin();
+  const response = await apiFetch('/api/song-share?id=' + encodeURIComponent(id));
+  if (!response.ok) throw Error('Private link status could not be loaded. Sign in again.');
+  return response.json();
+}
+export async function privateSongShare(action,id) {
+  requireWrites(); await verifyAdmin();
+  const response = await apiFetch('/api/song-share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id})});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||'Private link action failed.');
+  return result;
+}

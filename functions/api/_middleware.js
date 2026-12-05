@@ -3,7 +3,8 @@ import { getAdmin, json } from "../_lib/security.js";
 export async function onRequest(context) {
   const path = new URL(context.request.url).pathname.replace(/\/+$/, "");
   const protectedRoute = path === "/api/session" || path === "/api/upload" ||
-    (path === "/api/songs" && !["GET", "HEAD"].includes(context.request.method));
+    (path === "/api/songs" && !["GET", "HEAD"].includes(context.request.method)) ||
+    (path === "/api/song-share" && context.request.method === "POST");
   try {
     if (protectedRoute) {
       const origin = context.request.headers.get("Origin");
